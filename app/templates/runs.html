@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Runs</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <main class="page narrow">
+        <header class="section-head">
+            <div><p class="eyebrow">Training History</p><h1>Recent Model Runs</h1></div>
+            <a href="/">Back to dashboard</a>
+        </header>
+        <section class="card">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Run ID</th><th>Started</th><th>Finished</th><th>Records</th><th>Anomalies</th><th>Contamination</th><th>Metrics</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for run in runs %}
+                        <tr>
+                            <td>#{{ run.id }}</td>
+                            <td>{{ run.started_at }}</td>
+                            <td>{{ run.finished_at }}</td>
+                            <td>{{ run.record_count }}</td>
+                            <td>{{ run.anomaly_count }}</td>
+                            <td>{{ run.contamination }}</td>
+                            <td>{{ run.metrics }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="7">No model runs recorded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Anomaly Dashboard</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body>
+    <header class="hero">
+        <div>
+            <p class="eyebrow">Network Operations + AI</p>
+            <h1>AI-Powered Network Anomaly Detection System</h1>
+            <p class="lead">A practical FastAPI dashboard for learning normal network telemetry patterns and surfacing unusual events for operator review.</p>
+        </div>
+        <nav class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/anomalies">Anomalies</a>
+            <a href="/runs">Model Runs</a>
+        </nav>
+    </header>
+
+    <main class="page">
+        <section class="cards">
+            <article class="card stat"><span>Total Records</span><strong>{{ summary.total_records }}</strong></article>
+            <article class="card stat"><span>Total Anomalies</span><strong>{{ summary.total_anomalies }}</strong></article>
+            <article class="card stat"><span>Anomaly Rate</span><strong>{{ "%.2f"|format(summary.anomaly_rate * 100) }}%</strong></article>
+            <article class="card stat"><span>Latest Run</span><strong>{% if summary.latest_run %}#{{ summary.latest_run.id }}{% else %}No runs yet{% endif %}</strong></article>
+        </section>
+
+        <section class="grid">
+            <article class="card">
+                <h2>Throughput, Latency, and Packet Loss</h2>
+                <div id="timeline-chart" class="chart"></div>
+            </article>
+            <article class="card">
+                <h2>Protocol Distribution</h2>
+                <div id="protocol-chart" class="chart"></div>
+            </article>
+        </section>
+
+        <section class="grid">
+            <article class="card">
+                <h2>Anomaly Score Overview</h2>
+                <div id="score-chart" class="chart"></div>
+            </article>
+            <article class="card">
+                <h2>Severity Summary</h2>
+                <div class="severity-stack">
+                    {% for severity, total in summary.severity_distribution.items() %}
+                    <div class="severity-row"><span class="badge {{ severity }}">{{ severity }}</span><strong>{{ total }}</strong></div>
+                    {% else %}
+                    <p>No anomaly severities recorded yet.</p>
+                    {% endfor %}
+                </div>
+            </article>
+        </section>
+
+        <section class="card">
+            <div class="section-head">
+                <h2>Recent Anomalies</h2>
+                <a href="/anomalies">View full table</a>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th><th>Protocol</th><th>Source</th><th>Severity</th><th>Score</th><th>Explanation</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in recent_anomalies %}
+                        <tr>
+                            <td>{{ item.timestamp }}</td>
+                            <td>{{ item.protocol }}</td>
+                            <td>{{ item.source_ip }}</td>
+                            <td><span class="badge {{ item.severity }}">{{ item.severity }}</span></td>
+                            <td>{{ "%.4f"|format(item.anomaly_score) }}</td>
+                            <td>{{ item.explanation }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6">No anomalies detected yet. Generate data and train the model through the API first.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const timeline = {{ timeline_json | safe }};
+        const protocols = {{ protocol_json | safe }};
+        const scores = {{ scores_json | safe }};
+
+        if (timeline.length) {
+            Plotly.newPlot("timeline-chart", [
+                { x: timeline.map(row => row.timestamp), y: timeline.map(row => row.throughput_mbps), mode: "lines", name: "Throughput (Mbps)" },
+                { x: timeline.map(row => row.timestamp), y: timeline.map(row => row.latency_ms), mode: "lines", name: "Latency (ms)", yaxis: "y2" },
+                { x: timeline.map(row => row.timestamp), y: timeline.map(row => row.packet_loss_pct), mode: "lines", name: "Packet Loss (%)", yaxis: "y2" }
+            ], {
+                margin: { t: 20, r: 40, b: 40, l: 40 },
+                paper_bgcolor: "transparent",
+                plot_bgcolor: "transparent",
+                font: { color: "#f1f5f9" },
+                yaxis2: { overlaying: "y", side: "right" }
+            }, { responsive: true });
+        }
+
+        if (protocols.length) {
+            Plotly.newPlot("protocol-chart", [{
+                labels: protocols.map(row => row.protocol),
+                values: protocols.map(row => row.count),
+                type: "pie",
+                hole: 0.45
+            }], {
+                margin: { t: 20, r: 20, b: 20, l: 20 },
+                paper_bgcolor: "transparent",
+                font: { color: "#f1f5f9" }
+            }, { responsive: true });
+        }
+
+        if (scores.length) {
+            Plotly.newPlot("score-chart", [{
+                x: scores.map(row => row.timestamp),
+                y: scores.map(row => row.anomaly_score),
+                mode: "markers",
+                marker: {
+                    size: 9,
+                    color: scores.map(row => row.severity === "high" ? "#f97316" : row.severity === "medium" ? "#facc15" : "#38bdf8")
+                },
+                name: "Anomaly Score"
+            }], {
+                margin: { t: 20, r: 20, b: 40, l: 40 },
+                paper_bgcolor: "transparent",
+                plot_bgcolor: "transparent",
+                font: { color: "#f1f5f9" }
+            }, { responsive: true });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anomaly Results</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <main class="page narrow">
+        <header class="section-head">
+            <div><p class="eyebrow">Detected Events</p><h1>Anomaly Results</h1></div>
+            <a href="/">Back to dashboard</a>
+        </header>
+
+        <section class="card">
+            <form method="get" class="filters">
+                <input name="protocol" placeholder="Protocol" value="{{ filters.protocol }}">
+                <input name="source_ip" placeholder="Source IP" value="{{ filters.source_ip }}">
+                <select name="severity">
+                    <option value="">All severities</option>
+                    <option value="low" {% if filters.severity == "low" %}selected{% endif %}>Low</option>
+                    <option value="medium" {% if filters.severity == "medium" %}selected{% endif %}>Medium</option>
+                    <option value="high" {% if filters.severity == "high" %}selected{% endif %}>High</option>
+                </select>
+                <input type="date" name="start_date" value="{{ filters.start_date }}">
+                <input type="date" name="end_date" value="{{ filters.end_date }}">
+                <button type="submit">Apply Filters</button>
+            </form>
+        </section>
+
+        <section class="card">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th><th>Source</th><th>Destination</th><th>Protocol</th><th>Throughput</th><th>Latency</th><th>Loss</th><th>Severity</th><th>Explanation</th><th>Recommendation</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in anomalies %}
+                        <tr>
+                            <td>{{ item.timestamp }}</td>
+                            <td>{{ item.source_ip }}</td>
+                            <td>{{ item.destination_ip }}</td>
+                            <td>{{ item.protocol }}</td>
+                            <td>{{ item.throughput_mbps }}</td>
+                            <td>{{ item.latency_ms }}</td>
+                            <td>{{ item.packet_loss_pct }}</td>
+                            <td><span class="badge {{ item.severity }}">{{ item.severity }}</span></td>
+                            <td>{{ item.explanation }}</td>
+                            <td>{{ item.recommendation }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="10">No anomalies match the selected filters.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
